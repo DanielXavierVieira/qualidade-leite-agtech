@@ -5,6 +5,7 @@ Utiliza Streamlit para interface web com modelo de Machine Learning.
 """
 
 import streamlit as st
+import streamlit.components.v1 as components
 import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
@@ -156,12 +157,24 @@ st.markdown("""
         color: #e0e0e0;
         margin-bottom: 1rem;
     }
+
+    /* Nomes dos alunos */
+    .alunos {
+        font-family: 'Inter', sans-serif;
+        font-size: 0.95rem;
+        color: #8b95a5;
+        text-align: center;
+        margin-bottom: 2rem;
+        font-weight: 400;
+        letter-spacing: 0.5px;
+    }
 </style>
 """, unsafe_allow_html=True)
 
 # ── Título principal ────────────────────────────────────────────────────────
 st.markdown('<div class="main-title">Classificação Inteligente da Qualidade do Leite 🥛</div>', unsafe_allow_html=True)
 st.markdown('<div class="subtitle">Dashboard de Machine Learning para análise e predição da qualidade de amostras de leite</div>', unsafe_allow_html=True)
+st.markdown('<div class="alunos">Alunos: Daniel Xavier ● Luiz Brasileiro</div>', unsafe_allow_html=True)
 
 # ── Carregamento dos dados e modelos ────────────────────────────────────────
 @st.cache_data
@@ -296,31 +309,35 @@ cor = st.sidebar.slider(
 st.sidebar.markdown("---")
 st.sidebar.markdown("### Indicadores Sensoriais")
 
-sabor = st.sidebar.selectbox(
+sabor = st.sidebar.radio(
     "👅 Sabor",
     options=[0, 1],
-    format_func=lambda x: "✅ Adequado" if x == 1 else "❌ Inadequado",
+    format_func=lambda x: "🟢 Característico" if x == 1 else "🔴 Alterado (Ácido)",
+    horizontal=True,
     help="Avaliação sensorial do sabor"
 )
 
-odor = st.sidebar.selectbox(
+odor = st.sidebar.radio(
     "👃 Odor",
     options=[0, 1],
-    format_func=lambda x: "✅ Adequado" if x == 1 else "❌ Inadequado",
+    format_func=lambda x: "🟢 Normal" if x == 1 else "🔴 Forte/Anormal",
+    horizontal=True,
     help="Avaliação sensorial do odor"
 )
 
-gordura = st.sidebar.selectbox(
+gordura = st.sidebar.radio(
     "🧈 Gordura",
     options=[0, 1],
-    format_func=lambda x: "✅ Adequado" if x == 1 else "❌ Inadequado",
+    format_func=lambda x: "🟢 No Padrão" if x == 1 else "🔴 Fora do Padrão",
+    horizontal=True,
     help="Teor de gordura dentro do padrão"
 )
 
-turbidez = st.sidebar.selectbox(
+turbidez = st.sidebar.radio(
     "💧 Turbidez",
     options=[0, 1],
-    format_func=lambda x: "✅ Adequado" if x == 1 else "❌ Inadequado",
+    format_func=lambda x: "🟢 Normal" if x == 1 else "🔴 Alta (Turvo)",
+    horizontal=True,
     help="Nível de turbidez da amostra"
 )
 
@@ -329,9 +346,31 @@ st.sidebar.markdown("---")
 classificar = st.sidebar.button("🚀 Classificar Lote", use_container_width=True, type="primary")
 
 # ── Resultado da Predição ───────────────────────────────────────────────────
+st.markdown('<div id="resultado-scroll-anchor"></div>', unsafe_allow_html=True)
 st.markdown('<div class="chart-header">🎯 Resultado da Classificação</div>', unsafe_allow_html=True)
 
 if classificar:
+    # ── Auto-scroll suave até o resultado ────────────────────────────────
+    components.html("""
+    <script>
+        // Acessa a janela pai (Streamlit) e faz scroll suave até a âncora do resultado
+        const scrollToResult = () => {
+            const parentDoc = window.parent.document;
+            const anchor = parentDoc.getElementById('resultado-scroll-anchor');
+            if (anchor) {
+                anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+                // Fallback: scroll até o final da página
+                parentDoc.querySelector('section.main').scrollTo({
+                    top: parentDoc.querySelector('section.main').scrollHeight,
+                    behavior: 'smooth'
+                });
+            }
+        };
+        // Delay para aguardar o Streamlit renderizar o conteúdo do resultado
+        setTimeout(scrollToResult, 400);
+    </script>
+    """, height=0, scrolling=False)
     # Montar array com os dados de entrada
     dados_entrada = np.array([[pH, temperatura, sabor, odor, gordura, turbidez, cor]])
 
@@ -346,15 +385,15 @@ if classificar:
     param_col1, param_col2, param_col3, param_col4 = st.columns(4)
     with param_col1:
         st.metric("pH", f"{pH}")
-        st.metric("Sabor", "Adequado" if sabor else "Inadequado")
+        st.metric("Sabor", "Característico" if sabor else "Alterado (Ácido)")
     with param_col2:
         st.metric("Temperatura", f"{temperatura}°C")
-        st.metric("Odor", "Adequado" if odor else "Inadequado")
+        st.metric("Odor", "Normal" if odor else "Forte/Anormal")
     with param_col3:
         st.metric("Cor", f"{cor}")
-        st.metric("Gordura", "Adequado" if gordura else "Inadequado")
+        st.metric("Gordura", "No Padrão" if gordura else "Fora do Padrão")
     with param_col4:
-        st.metric("Turbidez", "Adequado" if turbidez else "Inadequado")
+        st.metric("Turbidez", "Normal" if turbidez else "Alta (Turvo)")
 
     st.markdown("")
 
